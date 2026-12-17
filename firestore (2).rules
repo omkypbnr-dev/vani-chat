@@ -1,0 +1,24 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function allowed() {
+      return request.auth != null && request.auth.token.email in [
+        'priyakumari961@ompri.in','riyakumari963@ompri.in','omprakash965@ompri.in',
+        'priyanshupriya969@ompri.in','ayansh967@ompri.in'];
+    }
+    function inChat(cid) { return allowed() && request.auth.uid in cid.split('_'); }
+    match /users/{uid} {
+      allow read: if allowed();
+      allow create: if allowed() && request.auth.uid == uid && request.resource.data.uid == uid;
+      allow update: if allowed() && request.auth.uid == uid && request.resource.data.uid == uid && request.resource.data.userId == resource.data.userId;
+      match /contacts/{c} { allow read, write: if allowed() && request.auth.uid == uid; }
+    }
+    match /chats/{cid}/msgs/{mid} {
+      allow read: if inChat(cid);
+      allow create: if inChat(cid) && request.resource.data.from == request.auth.uid;
+      allow update: if inChat(cid) && (resource.data.from == request.auth.uid ||
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']));
+      allow delete: if inChat(cid) && resource.data.from == request.auth.uid;
+    }
+  }
+}
